@@ -1,0 +1,144 @@
+from fastapi import FastAPI, UploadFile, File, HTTPException
+import shutil
+import ollama
+
+from service import (
+    get_transactions,
+    generate_summary,
+    generate_category_insights,
+    generate_trend_analysis,
+    generate_failure_analysis
+)
+
+from rag.ingestion.loader import load_pdf
+from rag.ingestion.chunker import split_documents
+from rag.embeddings.vector_store import store_embeddings
+from rag.retrieval.retriever import retrieve_docs
+
+app = FastAPI()
+
+
+@app.get("/")
+def home():
+    return {"message": "AI Report Service Running 🚀"}
+
+
+# ================================
+# 🟢 SUMMARY
+# ================================
+@app.get("/reports/ai-summary/{user_id}")
+def ai_summary(user_id: str):
+    data = get_transactions(user_id)
+    return {"summary": generate_summary(data)}
+
+
+# ================================
+# 🟢 CATEGORY
+# ================================
+@app.get("/reports/ai-category-insights/{user_id}")
+def category(user_id: str):
+    data = get_transactions(user_id)
+    return {"insights": generate_category_insights(data)}
+
+
+# ================================
+# 🟢 TREND
+# ================================
+@app.get("/reports/ai-trend/{user_id}")
+def trend(user_id: str):
+    data = get_transactions(user_id)
+    return {"trend": generate_trend_analysis(data)}
+
+
+# ================================
+# 🟢 FAILURE
+# ================================
+@app.get("/reports/ai-failures/{user_id}")
+def failure(user_id: str):
+    data = get_transactions(user_id)
+    return {"failures": generate_failure_analysis(data)}
+
+
+# ================================
+# 🟡 RAG UPLOAD (UPDATED)
+# ================================
+@app.post("/rag/upload")
+def upload_doc(file: UploadFile = File(...)):
+    try:
+        # ✅ FILE VALIDATION
+        allowed_types = ["application/pdf", "text/plain", "text/csv"]
+
+        if file.content_type not in allowed_types:
+            raise HTTPException(
+                status_code=400,
+                detail="Only PDF, TXT, CSV files are allowed"
+            )
+
+        file_path = f"temp_{file.filename}"
+
+        # Save file
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        # Process file
+        docs = load_pdf(file_path)
+        chunks = split_documents(docs)
+        store_embeddings(chunks)
+
+        return {"message": "Document uploaded and processed successfully"}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ================================
+# 🟡 RAG QUERY (UPDATED)
+# ================================
+@app.post("/rag/query")
+def query_doc(query: str):
+    try:
+        docs = retrieve_docs(query)
+
+        # ✅ NO RESULT HANDLING
+        if not docs:
+            return {
+                "answer": "No relevant information found in documents",
+                "sources": []
+            }
+
+        # ✅ CONTEXT LIMIT
+        context = "\n".join([doc.page_content for doc in docs])
+        context = context[:2000]
+
+        # ✅ SOURCE EXTRACTION
+        sources = list(set([
+            doc.metadata.get("source", "unknown")
+            for doc in docs
+        ]))
+
+        # ✅ IMPROVED PROMPT
+        prompt = f"""
+        You are an AI assistant.
+
+        Answer ONLY using the context below.
+        If answer is not present, say "Not available".
+
+        Context:
+        {context}
+
+        Question:
+        {query}
+        """
+
+        response = ollama.chat(
+            model="llama3",
+            messages=[{"role": "user", "content": prompt}]
+        )
+
+        return {
+            "answer": response["message"]["content"],
+            "sources": sources
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
