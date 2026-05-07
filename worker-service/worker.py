@@ -8,7 +8,7 @@ AI_SERVICE_URL = "http://127.0.0.1:8001"
 
 def process_document(file_path):
     try:
-        print(f"📄 Processing started for: {file_path}")
+        print(f" Processing started for: {file_path}")
 
         with open(file_path, "rb") as f:
             files = {"file": f}
@@ -17,14 +17,14 @@ def process_document(file_path):
                 files=files
             )
 
-        print("✅ Processing done:", response.json())
+        print(" Processing done:", response.json())
 
     except Exception as e:
-        print("❌ Worker Error:", str(e))
+        print(" Worker Error:", str(e))
 
 
 # ================================
-# 🟢 START BACKGROUND TASK
+#  START BACKGROUND TASK
 # ================================
 def start_worker(file_path):
     thread = threading.Thread(target=process_document, args=(file_path,))

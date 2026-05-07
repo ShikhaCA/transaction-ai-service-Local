@@ -2,6 +2,8 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 import shutil
 import ollama
 
+client = ollama.Client(host="http://host.docker.internal:11434")
+
 from service import (
     get_transactions,
     generate_summary,
@@ -24,7 +26,7 @@ def home():
 
 
 # ================================
-# 🟢 SUMMARY
+#  SUMMARY
 # ================================
 @app.get("/reports/ai-summary/{user_id}")
 def ai_summary(user_id: str):
@@ -33,7 +35,7 @@ def ai_summary(user_id: str):
 
 
 # ================================
-# 🟢 CATEGORY
+#  CATEGORY
 # ================================
 @app.get("/reports/ai-category-insights/{user_id}")
 def category(user_id: str):
@@ -42,7 +44,7 @@ def category(user_id: str):
 
 
 # ================================
-# 🟢 TREND
+#  TREND
 # ================================
 @app.get("/reports/ai-trend/{user_id}")
 def trend(user_id: str):
@@ -51,7 +53,7 @@ def trend(user_id: str):
 
 
 # ================================
-# 🟢 FAILURE
+#  FAILURE
 # ================================
 @app.get("/reports/ai-failures/{user_id}")
 def failure(user_id: str):
@@ -60,13 +62,17 @@ def failure(user_id: str):
 
 
 # ================================
-# 🟡 RAG UPLOAD (UPDATED)
+#  RAG UPLOAD
 # ================================
 @app.post("/rag/upload")
 def upload_doc(file: UploadFile = File(...)):
     try:
         # ✅ FILE VALIDATION
-        allowed_types = ["application/pdf", "text/plain", "text/csv"]
+        allowed_types = [
+            "application/pdf",
+            "text/plain",
+            "text/csv"
+        ]
 
         if file.content_type not in allowed_types:
             raise HTTPException(
@@ -85,38 +91,43 @@ def upload_doc(file: UploadFile = File(...)):
         chunks = split_documents(docs)
         store_embeddings(chunks)
 
-        return {"message": "Document uploaded and processed successfully"}
+        return {
+            "message": "Document uploaded and processed successfully"
+        }
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 # ================================
-# 🟡 RAG QUERY (UPDATED)
+#  RAG QUERY
 # ================================
 @app.post("/rag/query")
 def query_doc(query: str):
     try:
         docs = retrieve_docs(query)
 
-        # ✅ NO RESULT HANDLING
+        #  NO RESULT HANDLING
         if not docs:
             return {
                 "answer": "No relevant information found in documents",
                 "sources": []
             }
 
-        # ✅ CONTEXT LIMIT
-        context = "\n".join([doc.page_content for doc in docs])
+        #  CONTEXT LIMIT
+        context = "\n".join([
+            doc.page_content for doc in docs
+        ])
+
         context = context[:2000]
 
-        # ✅ SOURCE EXTRACTION
+        # SOURCE EXTRACTION
         sources = list(set([
             doc.metadata.get("source", "unknown")
             for doc in docs
         ]))
 
-        # ✅ IMPROVED PROMPT
+        #  IMPROVED PROMPT
         prompt = f"""
         You are an AI assistant.
 
@@ -130,9 +141,14 @@ def query_doc(query: str):
         {query}
         """
 
-        response = ollama.chat(
+        response = client.chat(
             model="llama3",
-            messages=[{"role": "user", "content": prompt}]
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
         )
 
         return {

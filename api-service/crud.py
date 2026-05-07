@@ -3,7 +3,7 @@ import models
 
 
 # ================================
-# 🟢 CREATE
+#  CREATE
 # ================================
 def create_transaction(db: Session, data):
     transaction = models.Transaction(**data.dict())
@@ -14,21 +14,21 @@ def create_transaction(db: Session, data):
 
 
 # ================================
-# 🟢 GET ALL
+#  GET ALL
 # ================================
 def get_all(db: Session):
     return db.query(models.Transaction).all()
 
 
 # ================================
-# 🟢 GET ONE
+#  GET ONE
 # ================================
 def get_one(db: Session, id: str):
     return db.query(models.Transaction).filter(models.Transaction.id == id).first()
 
 
 # ================================
-# 🟢 DELETE
+#  DELETE
 # ================================
 def delete_transaction(db: Session, id: str):
     obj = get_one(db, id)
@@ -39,7 +39,7 @@ def delete_transaction(db: Session, id: str):
 
 
 # ================================
-# 🟢 UPDATE (NEW)
+#  UPDATE (NEW)
 # ================================
 def update_transaction(db: Session, id: str, data):
     obj = get_one(db, id)

@@ -1,10 +1,13 @@
 import requests
 
-AI_SERVICE_URL = "http://127.0.0.1:8001"
+# AI_SERVICE_URL = "http://127.0.0.1:8001"
+# AI_SERVICE_URL = "http://host.docker.internal:8001"
+AI_SERVICE_URL = "http://ai-report-service:8001"
+
 
 
 # ================================
-# 🟢 AI SUMMARY
+#  AI SUMMARY
 # ================================
 def get_ai_summary(user_id):
     try:
@@ -17,7 +20,7 @@ def get_ai_summary(user_id):
 
 
 # ================================
-# 🟢 CATEGORY INSIGHTS
+#  CATEGORY INSIGHTS
 # ================================
 def get_category_insights(user_id):
     try:
@@ -30,7 +33,7 @@ def get_category_insights(user_id):
 
 
 # ================================
-# 🟢 TREND ANALYSIS
+#  TREND ANALYSIS
 # ================================
 def get_trend_analysis(user_id):
     try:
@@ -43,7 +46,7 @@ def get_trend_analysis(user_id):
 
 
 # ================================
-# 🟢 FAILURE ANALYSIS (NEW)
+#  FAILURE ANALYSIS (NEW)
 # ================================
 def get_failure_analysis(user_id):
     try:
@@ -56,7 +59,7 @@ def get_failure_analysis(user_id):
 
 
 # ================================
-# 🟢 RAG QUERY
+#  RAG QUERY
 # ================================
 def query_document(query):
     try:
@@ -70,7 +73,7 @@ def query_document(query):
 
 
 # ================================
-# 🟢 RAG UPLOAD
+#  RAG UPLOAD
 # ================================
 def upload_document(file):
     try:

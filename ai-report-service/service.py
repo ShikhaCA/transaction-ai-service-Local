@@ -3,9 +3,12 @@ from sqlalchemy import text
 from database import SessionLocal
 from config import OLLAMA_MODEL
 
+#  Docker Ollama connection
+client = ollama.Client(host="http://host.docker.internal:11434")
+
 
 # ================================
-# 🟢 GET TRANSACTIONS
+#  GET TRANSACTIONS
 # ================================
 def get_transactions(user_id: str):
     db = SessionLocal()
@@ -20,7 +23,7 @@ def get_transactions(user_id: str):
 
 
 # ================================
-# 🟢 PREPROCESS
+#  PREPROCESS
 # ================================
 def preprocess(data):
     if not data:
@@ -29,6 +32,7 @@ def preprocess(data):
     total = sum(item["amount"] for item in data)
 
     category_map = {}
+
     for item in data:
         cat = item["category"]
         category_map[cat] = category_map.get(cat, 0) + item["amount"]
@@ -41,7 +45,7 @@ def preprocess(data):
 
 
 # ================================
-# 🟢 SUMMARY
+#  SUMMARY
 # ================================
 def generate_summary(data):
     structured_data = preprocess(data)
@@ -51,16 +55,18 @@ def generate_summary(data):
     {structured_data}
     """
 
-    response = ollama.chat(
+    response = client.chat(
         model=OLLAMA_MODEL,
-        messages=[{"role": "user", "content": prompt}]
+        messages=[
+            {"role": "user", "content": prompt}
+        ]
     )
 
     return response["message"]["content"]
 
 
 # ================================
-# 🟢 CATEGORY INSIGHTS
+#  CATEGORY INSIGHTS
 # ================================
 def generate_category_insights(data):
     structured_data = preprocess(data)
@@ -70,16 +76,18 @@ def generate_category_insights(data):
     {structured_data}
     """
 
-    response = ollama.chat(
+    response = client.chat(
         model=OLLAMA_MODEL,
-        messages=[{"role": "user", "content": prompt}]
+        messages=[
+            {"role": "user", "content": prompt}
+        ]
     )
 
     return response["message"]["content"]
 
 
 # ================================
-# 🟢 TREND ANALYSIS
+#  TREND ANALYSIS
 # ================================
 def generate_trend_analysis(data):
     structured_data = preprocess(data)
@@ -89,22 +97,27 @@ def generate_trend_analysis(data):
     {structured_data}
     """
 
-    response = ollama.chat(
+    response = client.chat(
         model=OLLAMA_MODEL,
-        messages=[{"role": "user", "content": prompt}]
+        messages=[
+            {"role": "user", "content": prompt}
+        ]
     )
 
     return response["message"]["content"]
 
 
 # ================================
-# 🟢 FAILURE ANALYSIS (NEW)
+# FAILURE ANALYSIS
 # ================================
 def generate_failure_analysis(data):
     if not data:
         return "No transaction data available."
 
-    failed = [item for item in data if item["status"].lower() == "failed"]
+    failed = [
+        item for item in data
+        if item["status"].lower() == "failed"
+    ]
 
     if not failed:
         return "No failed transactions found."
@@ -119,9 +132,11 @@ def generate_failure_analysis(data):
     - suggestions
     """
 
-    response = ollama.chat(
+    response = client.chat(
         model=OLLAMA_MODEL,
-        messages=[{"role": "user", "content": prompt}]
+        messages=[
+            {"role": "user", "content": prompt}
+        ]
     )
 
     return response["message"]["content"]

@@ -20,14 +20,14 @@ from ai_client import (
 # sys.path.append(os.path.abspath("../worker-service"))
 # from ..worker import start_worker
 
-# ✅ Logging setup
+#  Logging setup
 import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
 # ================================
-# 🟢 CREATE TABLES
+#  CREATE TABLES
 # ================================
 models.Base.metadata.create_all(bind=engine)
 
@@ -35,7 +35,7 @@ app = FastAPI()
 
 
 # ================================
-# 🟢 STANDARD RESPONSE
+#  STANDARD RESPONSE
 # ================================
 def success_response(data=None, message="Success"):
     return {
@@ -46,7 +46,7 @@ def success_response(data=None, message="Success"):
 
 
 # ================================
-# 🟢 GLOBAL ERROR HANDLERS
+#  GLOBAL ERROR HANDLERS
 # ================================
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request, exc):
@@ -84,13 +84,13 @@ async def generic_exception_handler(request, exc):
 
 
 # ================================
-# 🟢 ROUTER
+#  ROUTER
 # ================================
 router = APIRouter(prefix="/api/v1")
 
 
 # ================================
-# 🟢 DB DEPENDENCY
+#  DB DEPENDENCY
 # ================================
 def get_db():
     db = SessionLocal()
@@ -101,7 +101,7 @@ def get_db():
 
 
 # ================================
-# 🟢 HEALTH CHECK
+#  HEALTH CHECK
 # ================================
 @app.get("/")
 def home():
@@ -109,7 +109,7 @@ def home():
 
 
 # ================================
-# 🟢 CREATE RECORD
+#  CREATE RECORD
 # ================================
 @router.post("/records")
 def create(data: schemas.TransactionCreate, db: Session = Depends(get_db)):
@@ -119,7 +119,7 @@ def create(data: schemas.TransactionCreate, db: Session = Depends(get_db)):
 
 
 # ================================
-# 🟢 GET ALL RECORDS
+#  GET ALL RECORDS
 # ================================
 @router.get("/records")
 def get_all_records(db: Session = Depends(get_db)):
@@ -128,7 +128,7 @@ def get_all_records(db: Session = Depends(get_db)):
 
 
 # ================================
-# 🟢 GET SINGLE RECORD
+#  GET SINGLE RECORD
 # ================================
 @router.get("/records/{id}")
 def get_record(id: str, db: Session = Depends(get_db)):
@@ -140,7 +140,7 @@ def get_record(id: str, db: Session = Depends(get_db)):
 
 
 # ================================
-# 🟢 UPDATE RECORD
+#  UPDATE RECORD
 # ================================
 @router.put("/records/{id}")
 def update_record(id: str, data: schemas.TransactionCreate, db: Session = Depends(get_db)):
@@ -152,7 +152,7 @@ def update_record(id: str, data: schemas.TransactionCreate, db: Session = Depend
 
 
 # ================================
-# 🟢 DELETE RECORD
+#  DELETE RECORD
 # ================================
 @router.delete("/records/{id}")
 def delete_record(id: str, db: Session = Depends(get_db)):
@@ -164,7 +164,7 @@ def delete_record(id: str, db: Session = Depends(get_db)):
 
 
 # ================================
-# 🟢 AI SUMMARY
+#  AI SUMMARY
 # ================================
 @router.get("/ai-summary/{user_id}")
 def ai_summary(user_id: str):
@@ -173,7 +173,7 @@ def ai_summary(user_id: str):
 
 
 # ================================
-# 🟢 CATEGORY INSIGHTS
+#  CATEGORY INSIGHTS
 # ================================
 @router.get("/ai-category-insights/{user_id}")
 def category_insights(user_id: str):
@@ -182,7 +182,7 @@ def category_insights(user_id: str):
 
 
 # ================================
-# 🟢 TREND ANALYSIS
+#  TREND ANALYSIS
 # ================================
 @router.get("/ai-trend/{user_id}")
 def ai_trend(user_id: str):
@@ -191,7 +191,7 @@ def ai_trend(user_id: str):
 
 
 # ================================
-# 🟢 AI FAILURES
+#  AI FAILURES
 # ================================
 @router.get("/ai-failures/{user_id}")
 def ai_failures(user_id: str):
@@ -200,7 +200,7 @@ def ai_failures(user_id: str):
 
 
 # ================================
-# 🟢 RAG QUERY
+#  RAG QUERY
 # ================================
 @router.get("/api/query-doc")
 def query_doc(query: str):
@@ -209,7 +209,7 @@ def query_doc(query: str):
 
 
 # ================================
-# 🟢 RAG UPLOAD → WORKER
+#  RAG UPLOAD → WORKER
 # ================================
 @router.post("/api/upload-doc")
 def upload_doc(file: UploadFile = File(...)):
@@ -229,6 +229,6 @@ def upload_doc(file: UploadFile = File(...)):
 
 
 # ================================
-# 🟢 INCLUDE ROUTER
+#  INCLUDE ROUTER
 # ================================
 app.include_router(router)

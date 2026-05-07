@@ -3,7 +3,7 @@ from datetime import datetime
 
 
 # ================================
-# 🟢 CREATE MODEL
+#  CREATE MODEL
 # ================================
 class TransactionCreate(BaseModel):
     id: str
@@ -12,7 +12,7 @@ class TransactionCreate(BaseModel):
     category: str
     status: str
 
-    # ✅ user_id validation
+    #  user_id validation
     @field_validator("user_id")
     @classmethod
     def validate_user_id(cls, v):
@@ -20,7 +20,7 @@ class TransactionCreate(BaseModel):
             raise ValueError("user_id cannot be empty")
         return v
 
-    # ✅ amount validation
+    #  amount validation
     @field_validator("amount")
     @classmethod
     def validate_amount(cls, v):
@@ -28,7 +28,7 @@ class TransactionCreate(BaseModel):
             raise ValueError("amount must be greater than 0")
         return v
 
-    # ✅ category validation
+    #  category validation
     @field_validator("category")
     @classmethod
     def validate_category(cls, v):
@@ -36,7 +36,7 @@ class TransactionCreate(BaseModel):
             raise ValueError("category cannot be empty")
         return v
 
-    # ✅ status validation
+    #  status validation
     @field_validator("status")
     @classmethod
     def validate_status(cls, v):
