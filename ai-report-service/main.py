@@ -67,7 +67,7 @@ def failure(user_id: str):
 @app.post("/rag/upload")
 def upload_doc(file: UploadFile = File(...)):
     try:
-        # ✅ FILE VALIDATION
+        # FILE VALIDATION
         allowed_types = [
             "application/pdf",
             "text/plain",

@@ -37,16 +37,13 @@ def delete_transaction(db: Session, id: str):
         db.commit()
     return obj
 
-
 # ================================
 #  UPDATE (NEW)
 # ================================
 def update_transaction(db: Session, id: str, data):
     obj = get_one(db, id)
-
     if not obj:
         return None
-
     obj.user_id = data.user_id
     obj.amount = data.amount
     obj.category = data.category
