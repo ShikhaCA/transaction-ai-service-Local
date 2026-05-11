@@ -410,22 +410,6 @@ Benefits:
 - JWT Authentication
 
 ---
-
-# 👨‍💻 Author
-
-## Tarun Kumar Singh
-
-Master's in Computer Technology — IIT Jammu
-
-Interests:
-- AI Systems
-- RAG Architectures
-- Networking
-- Security
-- Distributed Systems
-
----
-
 # ⭐ Conclusion
 
 This project demonstrates:
