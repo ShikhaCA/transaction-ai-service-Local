@@ -1,10 +1,26 @@
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, APIRouter
+from fastapi import (
+    FastAPI,
+    Depends,
+    HTTPException,
+    UploadFile,
+    File,
+    APIRouter
+)
+
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from sqlalchemy.orm import Session
-import models, schemas, crud
+
+from prometheus_fastapi_instrumentator import Instrumentator
+
+import models
+import schemas
+import crud
+
 from database import SessionLocal, engine
+from logger import logger
 
 from ai_client import (
     get_ai_summary,
@@ -14,28 +30,22 @@ from ai_client import (
     query_document
 )
 
-# Worker setup
-# import sys
-# import os
-# sys.path.append(os.path.abspath("../worker-service"))
-# from ..worker import start_worker
-
-#  Logging setup
-import logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 
 # ================================
-#  CREATE TABLES
+# CREATE TABLES
 # ================================
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
+# ================================
+# METRICS SETUP
+# ================================
+Instrumentator().instrument(app).expose(app)
+
 
 # ================================
-#  STANDARD RESPONSE
+# STANDARD RESPONSE
 # ================================
 def success_response(data=None, message="Success"):
     return {
@@ -46,20 +56,27 @@ def success_response(data=None, message="Success"):
 
 
 # ================================
-#  GLOBAL ERROR HANDLERS
+# GLOBAL ERROR HANDLERS
 # ================================
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request, exc):
+
     logger.error(f"HTTP Error: {exc.detail}")
+
     return JSONResponse(
         status_code=exc.status_code,
-        content={"status": "error", "message": exc.detail},
+        content={
+            "status": "error",
+            "message": exc.detail
+        },
     )
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
+
     logger.error(f"Validation Error: {exc.errors()}")
+
     return JSONResponse(
         status_code=400,
         content={
@@ -72,7 +89,9 @@ async def validation_exception_handler(request, exc):
 
 @app.exception_handler(Exception)
 async def generic_exception_handler(request, exc):
+
     logger.error(f"Unexpected Error: {str(exc)}")
+
     return JSONResponse(
         status_code=500,
         content={
@@ -84,135 +103,246 @@ async def generic_exception_handler(request, exc):
 
 
 # ================================
-#  ROUTER
+# ROUTER
 # ================================
 router = APIRouter(prefix="/api/v1")
 
 
 # ================================
-#  DB DEPENDENCY
+# DATABASE DEPENDENCY
 # ================================
 def get_db():
+
     db = SessionLocal()
+
     try:
         yield db
+
     finally:
         db.close()
 
 
 # ================================
-#  HEALTH CHECK
+# HEALTH CHECK
 # ================================
 @app.get("/")
 def home():
-    return {"message": "API Service Running 🚀"}
+
+    logger.info("Health check API called")
+
+    return {
+        "message": "API Service Running 🚀"
+    }
 
 
 # ================================
-#  CREATE RECORD
+# CREATE RECORD
 # ================================
 @router.post("/records")
-def create(data: schemas.TransactionCreate, db: Session = Depends(get_db)):
+def create(
+    data: schemas.TransactionCreate,
+    db: Session = Depends(get_db)
+):
+
     logger.info(f"Creating record for user: {data.user_id}")
+
     obj = crud.create_transaction(db, data)
-    return success_response(obj, "Record created successfully")
+
+    return success_response(
+        obj,
+        "Record created successfully"
+    )
 
 
 # ================================
-#  GET ALL RECORDS
+# GET ALL RECORDS
 # ================================
 @router.get("/records")
-def get_all_records(db: Session = Depends(get_db)):
+def get_all_records(
+    db: Session = Depends(get_db)
+):
+
     logger.info("Fetching all records")
-    return success_response(crud.get_all(db), "Records fetched successfully")
+
+    records = crud.get_all(db)
+
+    return success_response(
+        records,
+        "Records fetched successfully"
+    )
 
 
 # ================================
-#  GET SINGLE RECORD
+# GET SINGLE RECORD
 # ================================
 @router.get("/records/{id}")
-def get_record(id: str, db: Session = Depends(get_db)):
+def get_record(
+    id: str,
+    db: Session = Depends(get_db)
+):
+
     logger.info(f"Fetching record ID: {id}")
+
     obj = crud.get_one(db, id)
+
     if not obj:
-        raise HTTPException(status_code=404, detail="Not found")
-    return success_response(obj, "Record fetched successfully")
+
+        logger.error(f"Record not found: {id}")
+
+        raise HTTPException(
+            status_code=404,
+            detail="Record not found"
+        )
+
+    return success_response(
+        obj,
+        "Record fetched successfully"
+    )
 
 
 # ================================
-#  UPDATE RECORD
+# UPDATE RECORD
 # ================================
 @router.put("/records/{id}")
-def update_record(id: str, data: schemas.TransactionCreate, db: Session = Depends(get_db)):
+def update_record(
+    id: str,
+    data: schemas.TransactionCreate,
+    db: Session = Depends(get_db)
+):
+
     logger.info(f"Updating record ID: {id}")
+
     obj = crud.update_transaction(db, id, data)
+
     if not obj:
-        raise HTTPException(status_code=404, detail="Record not found")
-    return success_response(obj, "Record updated successfully")
+
+        logger.error(f"Record not found for update: {id}")
+
+        raise HTTPException(
+            status_code=404,
+            detail="Record not found"
+        )
+
+    return success_response(
+        obj,
+        "Record updated successfully"
+    )
 
 
 # ================================
-#  DELETE RECORD
+# DELETE RECORD
 # ================================
 @router.delete("/records/{id}")
-def delete_record(id: str, db: Session = Depends(get_db)):
+def delete_record(
+    id: str,
+    db: Session = Depends(get_db)
+):
+
     logger.info(f"Deleting record ID: {id}")
+
     obj = crud.delete_transaction(db, id)
+
     if not obj:
-        raise HTTPException(status_code=404, detail="Not found")
-    return success_response({"deleted": True}, "Record deleted successfully")
+
+        logger.error(f"Record not found for delete: {id}")
+
+        raise HTTPException(
+            status_code=404,
+            detail="Record not found"
+        )
+
+    return success_response(
+        {"deleted": True},
+        "Record deleted successfully"
+    )
 
 
 # ================================
-#  AI SUMMARY
+# AI SUMMARY
 # ================================
 @router.get("/ai-summary/{user_id}")
 def ai_summary(user_id: str):
-    logger.info(f"AI Summary for user: {user_id}")
-    return success_response(get_ai_summary(user_id), "AI summary generated")
+
+    logger.info(f"AI Summary requested for user: {user_id}")
+
+    result = get_ai_summary(user_id)
+
+    return success_response(
+        result,
+        "AI summary generated"
+    )
 
 
 # ================================
-#  CATEGORY INSIGHTS
+# CATEGORY INSIGHTS
 # ================================
 @router.get("/ai-category-insights/{user_id}")
 def category_insights(user_id: str):
-    logger.info(f"Category insights for user: {user_id}")
-    return success_response(get_category_insights(user_id), "Category insights generated")
+
+    logger.info(f"Category insights requested for user: {user_id}")
+
+    result = get_category_insights(user_id)
+
+    return success_response(
+        result,
+        "Category insights generated"
+    )
 
 
 # ================================
-#  TREND ANALYSIS
+# TREND ANALYSIS
 # ================================
 @router.get("/ai-trend/{user_id}")
 def ai_trend(user_id: str):
-    logger.info(f"Trend analysis for user: {user_id}")
-    return success_response(get_trend_analysis(user_id), "Trend analysis generated")
+
+    logger.info(f"Trend analysis requested for user: {user_id}")
+
+    result = get_trend_analysis(user_id)
+
+    return success_response(
+        result,
+        "Trend analysis generated"
+    )
 
 
 # ================================
-#  AI FAILURES
+# FAILURE ANALYSIS
 # ================================
 @router.get("/ai-failures/{user_id}")
 def ai_failures(user_id: str):
-    logger.info(f"Failure analysis for user: {user_id}")
-    return success_response(get_failure_analysis(user_id), "Failure analysis generated")
+
+    logger.info(f"Failure analysis requested for user: {user_id}")
+
+    result = get_failure_analysis(user_id)
+
+    return success_response(
+        result,
+        "Failure analysis generated"
+    )
 
 
 # ================================
-#  RAG QUERY
+# RAG QUERY
 # ================================
-@router.get("/api/query-doc")
+@router.get("/query-doc")
 def query_doc(query: str):
-    logger.info(f"RAG query: {query}")
-    return success_response(query_document(query), "Query result generated")
+
+    logger.info(f"RAG query received: {query}")
+
+    result = query_document(query)
+
+    return success_response(
+        result,
+        "Query result generated"
+    )
 
 
 # ================================
-#  RAG UPLOAD → WORKER
+# DOCUMENT UPLOAD
 # ================================
-@router.post("/api/upload-doc")
+@router.post("/upload-doc")
 def upload_doc(file: UploadFile = File(...)):
+
     logger.info(f"Uploading file: {file.filename}")
 
     file_path = f"temp_{file.filename}"
@@ -220,15 +350,15 @@ def upload_doc(file: UploadFile = File(...)):
     with open(file_path, "wb") as buffer:
         buffer.write(file.file.read())
 
-    # start_worker(file_path)
+    logger.info(f"File uploaded successfully: {file.filename}")
 
     return success_response(
         {"file": file.filename},
-        "File uploaded and processing started"
+        "File uploaded successfully"
     )
 
 
 # ================================
-#  INCLUDE ROUTER
+# INCLUDE ROUTER
 # ================================
 app.include_router(router)

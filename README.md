@@ -1,80 +1,165 @@
-# Transaction Analytics Service
+# 🚀 Transaction Analytics AI Service
 
-An AI-powered backend system for transaction analytics, intelligent reporting, and document-based question answering using RAG (Retrieval-Augmented Generation).
+An AI-powered microservices backend system for transaction analytics, intelligent financial reporting, and document-based question answering using RAG (Retrieval-Augmented Generation).
 
 This project combines:
 
-*  FastAPI microservices
-*  AI-generated financial insights
-*  RAG-based document querying
-*  MySQL + FAISS vector database
-*  Ollama + Llama3 integration
-*  Dockerized architecture
+- FastAPI microservices
+- AI-generated financial insights
+- RAG-based semantic document querying
+- MySQL + FAISS vector database
+- Ollama + Llama3 integration
+- Dockerized architecture
+- Background document processing
+- Metrics and logging support
 
 ---
 
-#  Features
+# 📌 Project Overview
 
-##  CRUD Transaction APIs
+This project is designed as a production-style AI backend platform.
+
+The system provides:
+
+✅ Transaction CRUD APIs  
+✅ AI-powered analytics  
+✅ RAG-based document intelligence  
+✅ Async background processing  
+✅ Dockerized services  
+✅ Metrics & monitoring  
+✅ Logging & error handling  
+
+The platform uses LLMs to analyze financial data and generate human-readable insights.
+
+---
+
+# 🧠 Core Features
+
+# ✅ CRUD Transaction APIs
 
 Perform complete transaction management:
 
-* Create transactions
-* Fetch records
-* Update transactions
-* Delete transactions
+- Create transactions
+- Fetch all transactions
+- Fetch transaction by ID
+- Update transactions
+- Delete transactions
 
 ---
 
-##  AI-Powered Reporting
+# ✅ AI-Powered Financial Reporting
 
-Generate intelligent financial insights using LLMs:
+Generate intelligent financial insights using LLMs.
 
-* Spending summaries
-* Category analysis
-* Trend explanations
-* Failure analysis
-* Natural language insights
+Supported AI reports:
+
+- Spending summaries
+- Category insights
+- Trend analysis
+- Failure analysis
+- Natural language explanations
 
 Powered by:
 
-* Ollama
-* Llama3
-* Prompt Engineering
+- Ollama
+- Llama3
+- Prompt Engineering
 
 ---
 
-##  RAG-Based Document Intelligence
+# ✅ RAG-Based Document Intelligence
 
-Upload documents and ask natural language questions.
+Upload documents and ask questions using natural language.
 
 Supported formats:
 
-* PDF
-* TXT
-* CSV
+- PDF
+- TXT
+- CSV
 
-RAG pipeline:
+RAG workflow:
 
 1. Upload document
 2. Parse and chunk text
 3. Generate embeddings
-4. Store in FAISS vector database
+4. Store vectors in FAISS
 5. Retrieve relevant chunks
-6. Generate AI answer using LLM
+6. Generate contextual AI response
 
 ---
 
-#  System Architecture
+# ✅ Async Background Processing
+
+Large document processing runs asynchronously using:
+
+- FastAPI BackgroundTasks
+
+Benefits:
+
+- Faster API responses
+- Improved scalability
+- Better user experience
+
+---
+
+# ✅ Logging
+
+Implemented centralized logging for:
+
+- API requests
+- Errors
+- AI processing
+- File uploads
+
+---
+
+# ✅ Metrics & Monitoring
+
+Prometheus-compatible metrics endpoint:
+
+```bash
+/metrics
+```
+
+Tracks:
+
+- Request count
+- API latency
+- Response timing
+- Monitoring statistics
+
+---
+
+# 🏗️ System Architecture
 
 ```text
-Client
-   ↓
-API Service (FastAPI)
-   ↓
-AI Report Service
-   ↓
-MySQL + FAISS + Ollama
+                +----------------+
+                |     Client     |
+                +----------------+
+                         |
+                         v
+              +--------------------+
+              |    API Service     |
+              |      FastAPI       |
+              +--------------------+
+                 |            |
+                 |            |
+                 v            v
+         +------------+   +-------------------+
+         |   MySQL    |   | AI Report Service |
+         +------------+   +-------------------+
+                                   |
+                                   |
+                         +------------------+
+                         |     Ollama       |
+                         |     Llama3       |
+                         +------------------+
+                                   |
+                                   v
+                         +------------------+
+                         |    FAISS Vector  |
+                         |      Database    |
+                         +------------------+
 
 Worker Service handles:
 - document parsing
@@ -85,7 +170,7 @@ Worker Service handles:
 
 ---
 
-#  Project Structure
+# 📂 Project Structure
 
 ```bash
 transaction-ai-service/
@@ -97,6 +182,7 @@ transaction-ai-service/
 │   ├── schemas.py
 │   ├── database.py
 │   ├── ai_client.py
+│   ├── logger.py
 │   ├── requirements.txt
 │   └── Dockerfile
 │
@@ -116,143 +202,127 @@ transaction-ai-service/
 │   ├── requirements.txt
 │   └── Dockerfile
 │
-├── shared/
-├── infra/
 ├── docker-compose.yml
 └── README.md
 ```
 
 ---
 
-#  Tech Stack
+# 🧰 Tech Stack
 
-## Backend
+# Backend
 
-* FastAPI
-* SQLAlchemy
-* Pydantic
-* MySQL
-
-## AI & RAG
-
-* Ollama
-* Llama3
-* LangChain
-* FAISS
-* HuggingFace Embeddings
-* Sentence Transformers
-
-## DevOps
-
-* Docker
-* Docker Compose
+- FastAPI
+- SQLAlchemy
+- Pydantic
+- MySQL
 
 ---
 
-#  API Endpoints
+# AI & RAG
 
-##  Transaction APIs
+- Ollama
+- Llama3
+- LangChain
+- FAISS
+- HuggingFace Embeddings
+- Sentence Transformers
 
-| Method | Endpoint               |
-| ------ | ---------------------- |
-| POST   | `/api/v1/records`      |
-| GET    | `/api/v1/records`      |
-| GET    | `/api/v1/records/{id}` |
-| PUT    | `/api/v1/records/{id}` |
+---
+
+# DevOps
+
+- Docker
+- Docker Compose
+
+---
+
+# ⚙️ Installation & Setup
+
+# 1️⃣ Clone Repository
+
+```bash
+git clone <your-repository-url>
+cd transaction-ai-service
+```
+
+---
+
+# 2️⃣ Start Docker Desktop
+
+Ensure Docker Desktop is running.
+
+---
+
+# 3️⃣ Build & Start Services
+
+```bash
+docker compose up --build
+```
+
+---
+
+# 🌐 Services & Ports
+
+| Service | Port |
+|---|---|
+| API Service | 8000 |
+| AI Report Service | 8001 |
+| MySQL | 3306 |
+
+---
+
+# 📌 API Endpoints
+
+# Transaction APIs
+
+| Method | Endpoint |
+|---|---|
+| POST | `/api/v1/records` |
+| GET | `/api/v1/records` |
+| GET | `/api/v1/records/{id}` |
+| PUT | `/api/v1/records/{id}` |
 | DELETE | `/api/v1/records/{id}` |
 
 ---
 
-##  AI Reporting APIs
+# 🤖 AI Reporting APIs
 
-| Endpoint                                 | Description                   |
-| ---------------------------------------- | ----------------------------- |
-| `/api/v1/ai-summary/{user_id}`           | AI-generated spending summary |
-| `/api/v1/ai-category-insights/{user_id}` | Category insights             |
-| `/api/v1/ai-trend/{user_id}`             | Trend analysis                |
-| `/api/v1/ai-failures/{user_id}`          | Failure analysis              |
-
----
-
-## 🔹 RAG APIs
-
-| Endpoint      | Description                           |
-| ------------- | ------------------------------------- |
-| `/rag/upload` | Upload document                       |
-| `/rag/query`  | Ask questions from uploaded documents |
+| Endpoint | Description |
+|---|---|
+| `/api/v1/ai-summary/{user_id}` | AI-generated summary |
+| `/api/v1/ai-category-insights/{user_id}` | Category insights |
+| `/api/v1/ai-trend/{user_id}` | Trend analysis |
+| `/api/v1/ai-failures/{user_id}` | Failure analysis |
 
 ---
 
-#  Docker Setup
+# 📚 RAG APIs
 
-## Build Docker Images
+| Endpoint | Description |
+|---|---|
+| `/rag/upload` | Upload document |
+| `/rag/query` | Ask questions from uploaded documents |
+
+---
+
+# 📈 Metrics Endpoint
 
 ```bash
+GET /metrics
+```
+
+---
+
+# 📄 Swagger Documentation
+
 # API Service
-docker build -t api-service ./api-service
-
-# AI Report Service
-docker build -t ai-report-service ./ai-report-service
-
-# Worker Service
-docker build -t worker-service ./worker-service
-```
-
----
-
-## Run Containers
-
-### API Service
-
-```bash
-docker run -p 8000:8000 api-service
-```
-
-### AI Report Service
-
-```bash
-docker run -p 8001:8001 ai-report-service
-```
-
----
-
-#  Run Project Locally
-
-## Start API Service
-
-```bash
-cd api-service
-uvicorn main:app --reload --port 8000
-```
-
----
-
-## Start AI Report Service
-
-```bash
-cd ai-report-service
-uvicorn main:app --reload --port 8001
-```
-
----
-
-## Start Ollama
-
-```bash
-ollama run llama3
-```
-
----
-
-#  Swagger Documentation
-
-## API Service
 
 ```bash
 http://localhost:8000/docs
 ```
 
-## AI Report Service
+# AI Report Service
 
 ```bash
 http://localhost:8001/docs
@@ -260,44 +330,112 @@ http://localhost:8001/docs
 
 ---
 
-# Validation Implemented
+# ✅ Validation Implemented
 
-* Amount must be greater than 0
-* Status validation (`success` / `failed`)
-* Category cannot be empty
-* File type validation for RAG uploads
-
----
-
-# Edge Cases Handled
-
-* Empty datasets
-* Invalid file uploads
-* No RAG results found
-* Validation errors
-* Database connection issues
-* AI service failure handling
+- Amount must be greater than 0
+- Status validation (`success` / `failed`)
+- Category validation
+- File type validation for uploads
 
 ---
 
-#  Key Highlights
+# ⚠️ Edge Cases Handled
 
-* Production-style microservice architecture
-* AI-powered financial analytics
-* RAG-based document intelligence
-* Modular and scalable backend design
-* Dockerized services
-* Clean API structure with validation and error handling
+- Empty datasets
+- Invalid uploads
+- Missing RAG results
+- Validation failures
+- Database connection issues
+- AI service failures
 
 ---
 
-# Future Improvements
+# 🔄 RAG Workflow
 
-* AWS EC2 deployment
-* GitHub Actions CI/CD
-* Metrics endpoint
-* Redis caching
-* Queue-based worker system
+```text
+Upload Document
+       ↓
+Document Parsing
+       ↓
+Chunking
+       ↓
+Embedding Generation
+       ↓
+FAISS Vector Storage
+       ↓
+Semantic Retrieval
+       ↓
+LLM Response Generation
+```
 
+---
 
+# 🧠 AI Processing Workflow
 
+```text
+Transaction Data
+       ↓
+Preprocessing
+       ↓
+Prompt Engineering
+       ↓
+LLM Analysis (Llama3)
+       ↓
+AI-generated Insights
+```
+
+---
+
+# 🐳 Dockerized Architecture
+
+Each service runs independently inside Docker containers.
+
+Benefits:
+
+- Isolated environments
+- Dependency management
+- Easy deployment
+- Production-style architecture
+
+---
+
+# 🚀 Future Improvements
+
+- AWS EC2 deployment
+- GitHub Actions CI/CD
+- Redis caching
+- Queue-based worker system
+- Celery workers
+- Grafana dashboards
+- JWT Authentication
+
+---
+
+# 👨‍💻 Author
+
+## Tarun Kumar Singh
+
+Master's in Computer Technology — IIT Jammu
+
+Interests:
+- AI Systems
+- RAG Architectures
+- Networking
+- Security
+- Distributed Systems
+
+---
+
+# ⭐ Conclusion
+
+This project demonstrates:
+
+- Backend Development
+- AI Integration
+- RAG Architecture
+- Dockerization
+- Async Processing
+- Logging & Monitoring
+- Production-style System Design
+
+The platform is designed as a scalable and production-oriented AI backend system.

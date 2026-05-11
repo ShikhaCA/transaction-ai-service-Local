@@ -1,4 +1,11 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    HTTPException,
+    BackgroundTasks
+)
+
 import shutil
 import ollama
 
@@ -26,47 +33,79 @@ def home():
 
 
 # ================================
-#  SUMMARY
+# BACKGROUND DOCUMENT PROCESSING
+# ================================
+def process_document(file_path):
+
+    docs = load_pdf(file_path)
+
+    chunks = split_documents(docs)
+
+    store_embeddings(chunks)
+
+
+# ================================
+# AI SUMMARY
 # ================================
 @app.get("/reports/ai-summary/{user_id}")
 def ai_summary(user_id: str):
+
     data = get_transactions(user_id)
-    return {"summary": generate_summary(data)}
+
+    return {
+        "summary": generate_summary(data)
+    }
 
 
 # ================================
-#  CATEGORY
+# CATEGORY INSIGHTS
 # ================================
 @app.get("/reports/ai-category-insights/{user_id}")
 def category(user_id: str):
+
     data = get_transactions(user_id)
-    return {"insights": generate_category_insights(data)}
+
+    return {
+        "insights": generate_category_insights(data)
+    }
 
 
 # ================================
-#  TREND
+# TREND ANALYSIS
 # ================================
 @app.get("/reports/ai-trend/{user_id}")
 def trend(user_id: str):
+
     data = get_transactions(user_id)
-    return {"trend": generate_trend_analysis(data)}
+
+    return {
+        "trend": generate_trend_analysis(data)
+    }
 
 
 # ================================
-#  FAILURE
+# FAILURE ANALYSIS
 # ================================
 @app.get("/reports/ai-failures/{user_id}")
 def failure(user_id: str):
+
     data = get_transactions(user_id)
-    return {"failures": generate_failure_analysis(data)}
+
+    return {
+        "failures": generate_failure_analysis(data)
+    }
 
 
 # ================================
-#  RAG UPLOAD
+# RAG UPLOAD WITH BACKGROUND TASK
 # ================================
 @app.post("/rag/upload")
-def upload_doc(file: UploadFile = File(...)):
+def upload_doc(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...)
+):
     try:
+
         # FILE VALIDATION
         allowed_types = [
             "application/pdf",
@@ -82,43 +121,50 @@ def upload_doc(file: UploadFile = File(...)):
 
         file_path = f"temp_{file.filename}"
 
-        # Save file
+        # SAVE FILE
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        # Process file
-        docs = load_pdf(file_path)
-        chunks = split_documents(docs)
-        store_embeddings(chunks)
+        # BACKGROUND PROCESSING
+        background_tasks.add_task(
+            process_document,
+            file_path
+        )
 
         return {
-            "message": "Document uploaded and processed successfully"
+            "message": "File uploaded successfully. Background processing started."
         }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
 # ================================
-#  RAG QUERY
+# RAG QUERY
 # ================================
 @app.post("/rag/query")
 def query_doc(query: str):
+
     try:
+
         docs = retrieve_docs(query)
 
-        #  NO RESULT HANDLING
+        # NO RESULT HANDLING
         if not docs:
             return {
                 "answer": "No relevant information found in documents",
                 "sources": []
             }
 
-        #  CONTEXT LIMIT
+        # CONTEXT CREATION
         context = "\n".join([
             doc.page_content for doc in docs
         ])
 
+        # LIMIT CONTEXT
         context = context[:2000]
 
         # SOURCE EXTRACTION
@@ -127,12 +173,14 @@ def query_doc(query: str):
             for doc in docs
         ]))
 
-        #  IMPROVED PROMPT
+        # PROMPT
         prompt = f"""
         You are an AI assistant.
 
         Answer ONLY using the context below.
-        If answer is not present, say "Not available".
+
+        If answer is not present,
+        say "Not available".
 
         Context:
         {context}
@@ -157,4 +205,7 @@ def query_doc(query: str):
         }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
