@@ -8,3 +8,4 @@ python-multipart
 python-dotenv
 requests
 prometheus-fastapi-instrumentator
+python-json-logger

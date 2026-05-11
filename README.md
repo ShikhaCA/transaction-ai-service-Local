@@ -399,33 +399,6 @@ Benefits:
 
 ---
 
-# 🚀 Future Improvements
-
-- AWS EC2 deployment
-- GitHub Actions CI/CD
-- Redis caching
-- Queue-based worker system
-- Celery workers
-- Grafana dashboards
-- JWT Authentication
-
----
-
-# 👨‍💻 Author
-
-## Tarun Kumar Singh
-
-Master's in Computer Technology — IIT Jammu
-
-Interests:
-- AI Systems
-- RAG Architectures
-- Networking
-- Security
-- Distributed Systems
-
----
-
 # ⭐ Conclusion
 
 This project demonstrates:
