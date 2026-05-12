@@ -25,7 +25,13 @@ from service import (
 
 from rag.ingestion.loader import load_pdf
 from rag.ingestion.chunker import split_documents
-from rag.embeddings.vector_store import store_embeddings
+
+from rag.embeddings.vector_store import (
+    store_embeddings,
+    list_documents,
+    delete_document
+)
+
 from rag.retrieval.retriever import retrieve_docs
 
 
@@ -59,7 +65,10 @@ def process_document(file_path):
 
     chunks = split_documents(docs)
 
-    store_embeddings(chunks)
+    store_embeddings(
+        chunks,
+        file_path
+    )
 
     latency = round(
         time.time() - start_time,
@@ -181,6 +190,39 @@ def upload_doc(
             status_code=500,
             detail=str(e)
         )
+
+
+# ================================
+# LIST DOCUMENTS
+# ================================
+@app.get("/rag/docs")
+def get_rag_docs():
+
+    docs = list_documents()
+
+    return {
+        "documents": docs
+    }
+
+
+# ================================
+# DELETE DOCUMENT
+# ================================
+@app.delete("/rag/docs/{doc_id}")
+def delete_rag_doc(doc_id: str):
+
+    deleted = delete_document(doc_id)
+
+    if not deleted:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    return {
+        "message": "Document deleted successfully"
+    }
 
 
 # ================================
