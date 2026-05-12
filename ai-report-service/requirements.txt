@@ -6,7 +6,8 @@ ollama
 langchain
 langchain-community
 langchain-huggingface
-faiss-cpu
+langchain-weaviate
+weaviate-client
 sentence-transformers
 pypdf
 python-multipart

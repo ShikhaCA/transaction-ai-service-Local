@@ -7,9 +7,13 @@ from fastapi import (
 )
 
 import shutil
+import time
+import logging
 import ollama
 
-client = ollama.Client(host="http://host.docker.internal:11434")
+client = ollama.Client(
+    host="http://host.docker.internal:11434"
+)
 
 from service import (
     get_transactions,
@@ -24,12 +28,24 @@ from rag.ingestion.chunker import split_documents
 from rag.embeddings.vector_store import store_embeddings
 from rag.retrieval.retriever import retrieve_docs
 
+
+# ================================
+# LOGGER
+# ================================
+logger = logging.getLogger(__name__)
+
+
+# ================================
+# FASTAPI APP
+# ================================
 app = FastAPI()
 
 
 @app.get("/")
 def home():
-    return {"message": "AI Report Service Running 🚀"}
+    return {
+        "message": "AI Report Service Running 🚀"
+    }
 
 
 # ================================
@@ -37,11 +53,22 @@ def home():
 # ================================
 def process_document(file_path):
 
+    start_time = time.time()
+
     docs = load_pdf(file_path)
 
     chunks = split_documents(docs)
 
     store_embeddings(chunks)
+
+    latency = round(
+        time.time() - start_time,
+        2
+    )
+
+    logger.info(
+        f"Document processed in {latency} seconds"
+    )
 
 
 # ================================
@@ -104,6 +131,7 @@ def upload_doc(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...)
 ):
+
     try:
 
         # FILE VALIDATION
@@ -114,6 +142,7 @@ def upload_doc(
         ]
 
         if file.content_type not in allowed_types:
+
             raise HTTPException(
                 status_code=400,
                 detail="Only PDF, TXT, CSV files are allowed"
@@ -123,7 +152,14 @@ def upload_doc(
 
         # SAVE FILE
         with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            shutil.copyfileobj(
+                file.file,
+                buffer
+            )
+
+        logger.info(
+            f"File uploaded: {file.filename}"
+        )
 
         # BACKGROUND PROCESSING
         background_tasks.add_task(
@@ -136,6 +172,11 @@ def upload_doc(
         }
 
     except Exception as e:
+
+        logger.error(
+            f"Upload error: {str(e)}"
+        )
+
         raise HTTPException(
             status_code=500,
             detail=str(e)
@@ -148,12 +189,24 @@ def upload_doc(
 @app.post("/rag/query")
 def query_doc(query: str):
 
+    start_time = time.time()
+
     try:
 
         docs = retrieve_docs(query)
 
         # NO RESULT HANDLING
         if not docs:
+
+            latency = round(
+                time.time() - start_time,
+                2
+            )
+
+            logger.info(
+                f"RAG query completed in {latency} seconds"
+            )
+
             return {
                 "answer": "No relevant information found in documents",
                 "sources": []
@@ -161,7 +214,8 @@ def query_doc(query: str):
 
         # CONTEXT CREATION
         context = "\n".join([
-            doc.page_content for doc in docs
+            doc.page_content
+            for doc in docs
         ])
 
         # LIMIT CONTEXT
@@ -169,7 +223,10 @@ def query_doc(query: str):
 
         # SOURCE EXTRACTION
         sources = list(set([
-            doc.metadata.get("source", "unknown")
+            doc.metadata.get(
+                "source",
+                "unknown"
+            )
             for doc in docs
         ]))
 
@@ -199,12 +256,26 @@ def query_doc(query: str):
             ]
         )
 
+        latency = round(
+            time.time() - start_time,
+            2
+        )
+
+        logger.info(
+            f"RAG query completed in {latency} seconds"
+        )
+
         return {
             "answer": response["message"]["content"],
             "sources": sources
         }
 
     except Exception as e:
+
+        logger.error(
+            f"RAG query error: {str(e)}"
+        )
+
         raise HTTPException(
             status_code=500,
             detail=str(e)

@@ -1,27 +1,86 @@
-from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceEmbeddings
+import re
+import weaviate
 
-#  Load embedding model
-embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+from weaviate.connect import ConnectionParams
 
-#  Folder where FAISS index is stored
-VECTOR_DB_PATH = "faiss_index"
+from langchain_weaviate import WeaviateVectorStore
+
+from langchain_huggingface import HuggingFaceEmbeddings
 
 
 # ================================
-#  STORE EMBEDDINGS
+# EMBEDDING MODEL
+# ================================
+embedding_model = HuggingFaceEmbeddings(
+    model_name="all-MiniLM-L6-v2"
+)
+
+
+# ================================
+# WEAVIATE CLIENT
+# ================================
+client = weaviate.WeaviateClient(
+    connection_params=ConnectionParams.from_url(
+        url="http://weaviate:8080",
+        grpc_port=50051
+    )
+)
+
+client.connect()
+
+
+INDEX_NAME = "TransactionDocs"
+
+
+# ================================
+# CLEAN METADATA
+# ================================
+def clean_metadata(metadata):
+
+    cleaned = {}
+
+    for key, value in metadata.items():
+
+        # Replace invalid chars
+        new_key = re.sub(r'[^A-Za-z0-9_]', '_', key)
+
+        # Ensure starts with letter
+        if not re.match(r'^[A-Za-z_]', new_key):
+            new_key = f"field_{new_key}"
+
+        cleaned[new_key] = str(value)
+
+    return cleaned
+
+
+# ================================
+# STORE EMBEDDINGS
 # ================================
 def store_embeddings(chunks):
-    db = FAISS.from_documents(chunks, embedding_model)
-    db.save_local(VECTOR_DB_PATH)
+
+    # CLEAN METADATA
+    for chunk in chunks:
+        chunk.metadata = clean_metadata(chunk.metadata)
+
+    WeaviateVectorStore.from_documents(
+        documents=chunks,
+        embedding=embedding_model,
+        client=client,
+        index_name=INDEX_NAME,
+        text_key="text"
+    )
 
 
 # ================================
-#  LOAD EMBEDDINGS (FIXED)
+# LOAD VECTOR DB
 # ================================
 def load_vector_db():
-    return FAISS.load_local(
-        VECTOR_DB_PATH,
-        embedding_model,
-        allow_dangerous_deserialization=True  
+
+    vector_db = WeaviateVectorStore(
+        client=client,
+        index_name=INDEX_NAME,
+        text_key="text",
+        embedding=embedding_model
     )
+
+    return vector_db
