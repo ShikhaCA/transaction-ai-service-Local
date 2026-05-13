@@ -2,9 +2,10 @@ from fastapi import (
     FastAPI,
     UploadFile,
     File,
-    HTTPException,
-    BackgroundTasks
+    HTTPException
 )
+
+from pydantic import BaseModel
 
 import shutil
 import time
@@ -23,16 +24,14 @@ from service import (
     generate_failure_analysis
 )
 
-from rag.ingestion.loader import load_pdf
-from rag.ingestion.chunker import split_documents
-
 from rag.embeddings.vector_store import (
-    store_embeddings,
     list_documents,
     delete_document
 )
 
 from rag.retrieval.retriever import retrieve_docs
+
+from tasks import process_document
 
 
 # ================================
@@ -47,37 +46,70 @@ logger = logging.getLogger(__name__)
 app = FastAPI()
 
 
+# ================================
+# REQUEST MODEL
+# ================================
+class ProcessRequest(BaseModel):
+    file_path: str
+
+
+# ================================
+# HOME API
+# ================================
 @app.get("/")
 def home():
+
     return {
         "message": "AI Report Service Running 🚀"
     }
 
 
 # ================================
-# BACKGROUND DOCUMENT PROCESSING
+# INTERNAL DOCUMENT PROCESSING
 # ================================
-def process_document(file_path):
+@app.post("/internal/process-document")
+def internal_process_document(data: ProcessRequest):
 
-    start_time = time.time()
+    try:
 
-    docs = load_pdf(file_path)
+        logger.info(
+            f"Processing started for: {data.file_path}"
+        )
 
-    chunks = split_documents(docs)
+        from rag.ingestion.loader import load_pdf
+        from rag.ingestion.chunker import split_documents
 
-    store_embeddings(
-        chunks,
-        file_path
-    )
+        from rag.embeddings.vector_store import (
+            store_embeddings
+        )
 
-    latency = round(
-        time.time() - start_time,
-        2
-    )
+        docs = load_pdf(data.file_path)
 
-    logger.info(
-        f"Document processed in {latency} seconds"
-    )
+        chunks = split_documents(docs)
+
+        store_embeddings(
+            chunks,
+            data.file_path
+        )
+
+        logger.info(
+            f"Processing completed for: {data.file_path}"
+        )
+
+        return {
+            "message": "Document processed successfully"
+        }
+
+    except Exception as e:
+
+        logger.error(
+            f"Processing error: {str(e)}"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
 # ================================
@@ -133,17 +165,15 @@ def failure(user_id: str):
 
 
 # ================================
-# RAG UPLOAD WITH BACKGROUND TASK
+# RAG UPLOAD WITH CELERY
 # ================================
 @app.post("/rag/upload")
 def upload_doc(
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(...)
 ):
 
     try:
 
-        # FILE VALIDATION
         allowed_types = [
             "application/pdf",
             "text/plain",
@@ -159,8 +189,8 @@ def upload_doc(
 
         file_path = f"temp_{file.filename}"
 
-        # SAVE FILE
         with open(file_path, "wb") as buffer:
+
             shutil.copyfileobj(
                 file.file,
                 buffer
@@ -170,14 +200,11 @@ def upload_doc(
             f"File uploaded: {file.filename}"
         )
 
-        # BACKGROUND PROCESSING
-        background_tasks.add_task(
-            process_document,
-            file_path
-        )
+        # SEND TASK TO CELERY QUEUE
+        process_document.delay(file_path)
 
         return {
-            "message": "File uploaded successfully. Background processing started."
+            "message": "File uploaded successfully. Task sent to worker queue."
         }
 
     except Exception as e:
@@ -237,7 +264,6 @@ def query_doc(query: str):
 
         docs = retrieve_docs(query)
 
-        # NO RESULT HANDLING
         if not docs:
 
             latency = round(
@@ -254,16 +280,13 @@ def query_doc(query: str):
                 "sources": []
             }
 
-        # CONTEXT CREATION
         context = "\n".join([
             doc.page_content
             for doc in docs
         ])
 
-        # LIMIT CONTEXT
         context = context[:2000]
 
-        # SOURCE EXTRACTION
         sources = list(set([
             doc.metadata.get(
                 "source",
@@ -272,7 +295,6 @@ def query_doc(query: str):
             for doc in docs
         ]))
 
-        # PROMPT
         prompt = f"""
         You are an AI assistant.
 

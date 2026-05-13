@@ -6,6 +6,8 @@ requests
 pydantic
 python-multipart
 python-dotenv
-requests
 prometheus-fastapi-instrumentator
 python-json-logger
+passlib[bcrypt]
+bcrypt==4.0.1
+python-jose[cryptography]

@@ -8,4 +8,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-CMD ["python", "worker.py"]
+CMD ["celery", "-A", "tasks.celery", "worker", "--loglevel=info"]
